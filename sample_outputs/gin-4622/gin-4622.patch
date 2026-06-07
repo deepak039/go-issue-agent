@@ -1,0 +1,59 @@
+diff --git a/context.go b/context.go
+index a2e28e5..b536d0f 100644
+--- a/context.go
++++ b/context.go
+@@ -728,11 +728,14 @@ func (c *Context) SaveUploadedFile(file *multipart.FileHeader, dst string, perm
+ 		mode = perm[0]
+ 	}
+ 	dir := filepath.Dir(dst)
++	_, statErr := os.Stat(dir)
+ 	if err = os.MkdirAll(dir, mode); err != nil {
+ 		return err
+ 	}
+-	if err = os.Chmod(dir, mode); err != nil {
+-		return err
++	if os.IsNotExist(statErr) {
++		if err = os.Chmod(dir, mode); err != nil {
++			return err
++		}
+ 	}
+ 
+ 	out, err := os.Create(dst)
+diff --git a/context_test.go b/context_test.go
+index 364a92a..5ba7ccb 100644
+--- a/context_test.go
++++ b/context_test.go
+@@ -257,6 +257,33 @@ func TestSaveUploadedFileWithPermission(t *testing.T) {
+ 	assert.Equal(t, info.Mode().Perm(), mode)
+ }
+ 
++func TestSaveUploadedFileDoesNotChmodExistingDir(t *testing.T) {
++	// Create a test directory with 0700 permissions
++	dir := "test_existing_dir"
++	require.NoError(t, os.Mkdir(dir, 0700))
++	defer os.RemoveAll(dir)
++
++	buf := new(bytes.Buffer)
++	mw := multipart.NewWriter(buf)
++	w, err := mw.CreateFormFile("file", "test.txt")
++	require.NoError(t, err)
++	_, err = w.Write([]byte("hello"))
++	require.NoError(t, err)
++	mw.Close()
++	c, _ := CreateTestContext(httptest.NewRecorder())
++	c.Request, _ = http.NewRequest(http.MethodPost, "/", buf)
++	c.Request.Header.Set("Content-Type", mw.FormDataContentType())
++	f, err := c.FormFile("file")
++	require.NoError(t, err)
++
++	// Save file, it should NOT change the directory permission to 0755
++	require.NoError(t, c.SaveUploadedFile(f, filepath.Join(dir, "test.txt"), 0755))
++
++	info, err := os.Stat(dir)
++	require.NoError(t, err)
++	assert.Equal(t, os.FileMode(0700), info.Mode().Perm())
++}
++
+ func TestSaveUploadedFileWithPermissionFailed(t *testing.T) {
+ 	buf := new(bytes.Buffer)
+ 	mw := multipart.NewWriter(buf)

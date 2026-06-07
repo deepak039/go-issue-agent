@@ -1,0 +1,24 @@
+# Runtime configuration. Secrets do NOT go here — they live in .env.
+
+# IMPORTANT: set this to a Claude model your API key can access.
+model: claude-sonnet-4-5
+max_tokens: 8192
+
+# Agent loop budget. 40 is comfortable for a focused issue; raise for harder ones.
+max_turns: 20
+
+# Where repos are cloned and where outputs are written (relative to cwd).
+work_dir: .work
+output_dir: out
+
+# Validation
+run_lint: true          # run golangci-lint if it is installed
+command_timeout: 600    # seconds per go command
+
+# Only these repos may be worked on (the assignment-approved projects).
+# Set to [] to allow any repository.
+allowed_repos:
+  - gin-gonic/gin
+  - spf13/cobra
+  - go-playground/validator
+  - golangci/golangci-lint

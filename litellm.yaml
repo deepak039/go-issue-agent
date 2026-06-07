@@ -1,0 +1,9 @@
+# litellm.yaml
+model_list:
+  - model_name: gemini-3.5-flash
+    litellm_params:
+      model: gemini/gemini-3.5-flash
+      rpm: 5            # proxy caps + queues at 5/min
+litellm_settings:
+  num_retries: 5
+  request_timeout: 600
